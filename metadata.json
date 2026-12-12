@@ -1,0 +1,6 @@
+{
+  "name": "FF TOP",
+  "description": "FF TOP cyberpunk gaming asset vault simulator featuring Vault Points economy, real-time claim/love stats, HOT & TRENDING badges, simulated test ads, UID validation, and terminal generation sequence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

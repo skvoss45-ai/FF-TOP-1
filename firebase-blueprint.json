@@ -1,0 +1,225 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated player's cloud-synced Vault Points wallet and unlocked item ledger.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning user."
+        },
+        "playerId": {
+          "type": "string",
+          "description": "Auto-generated player vault handle (e.g., VF-8F4A2C)."
+        },
+        "vaultPoints": {
+          "type": "integer",
+          "description": "Current Vault Points (VP) balance."
+        },
+        "unlockedAssetIds": {
+          "type": "array",
+          "description": "List of asset IDs claimed by the user."
+        },
+        "adFreePassIds": {
+          "type": "array",
+          "description": "List of asset IDs unlocked via rewarded test ad pass."
+        },
+        "lovedAssetIds": {
+          "type": "array",
+          "description": "List of asset IDs the user has reacted to with Love."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "playerId", "vaultPoints", "unlockedAssetIds", "adFreePassIds", "createdAt", "updatedAt"]
+    },
+    "DynamicCategory": {
+      "title": "DynamicCategory",
+      "description": "Admin-managed asset category synced in real time across all users.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Category display name."
+        },
+        "shortTag": {
+          "type": "string",
+          "description": "Short tab label."
+        },
+        "iconKey": {
+          "type": "string",
+          "description": "Built-in icon identifier or CUSTOM."
+        },
+        "logoBase64": {
+          "type": "string",
+          "description": "Optional compressed Base64 thumbnail uploaded from gallery."
+        },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Display ordering index."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "draft"],
+          "description": "Catalog visibility state."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "Admin UID who created the category."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["name", "shortTag", "iconKey", "sortOrder", "visibility", "createdBy", "createdAt", "updatedAt"]
+    },
+    "DynamicCatalogItem": {
+      "title": "DynamicCatalogItem",
+      "description": "Admin-managed gaming asset item synced in real time across all users.",
+      "type": "object",
+      "properties": {
+        "categoryId": {
+          "type": "string",
+          "description": "Parent category document ID in /categories."
+        },
+        "name": {
+          "type": "string",
+          "description": "Item display name."
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Item subtitle or weapon class/level."
+        },
+        "pointCost": {
+          "type": "integer",
+          "description": "Vault Points required to unlock."
+        },
+        "rarity": {
+          "type": "string",
+          "enum": ["EPIC", "LEGENDARY", "MYTHIC", "MYTHIC_PLUS", "ULTRA_MYTHIC"],
+          "description": "Rarity tier."
+        },
+        "artworkKey": {
+          "type": "string",
+          "description": "Built-in artwork enum name or CUSTOM."
+        },
+        "evoSubCategory": {
+          "type": "string",
+          "description": "Optional Evo sub-filter key (AR, SMG, SHOTGUN, SNIPER_OTHERS, UPCOMING)."
+        },
+        "imageBase64": {
+          "type": "string",
+          "description": "Optional compressed Base64 thumbnail uploaded from gallery."
+        },
+        "primaryColorHex": {
+          "type": "string",
+          "description": "Primary neon hex accent."
+        },
+        "secondaryColorHex": {
+          "type": "string",
+          "description": "Secondary neon hex accent."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "draft"],
+          "description": "Catalog visibility state."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "Admin UID who created the item."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["categoryId", "name", "subtitle", "pointCost", "rarity", "artworkKey", "primaryColorHex", "secondaryColorHex", "visibility", "createdBy", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized admin UID registry document.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Admin email address."
+        },
+        "grantedBy": {
+          "type": "string",
+          "description": "UID of the admin who granted access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["email", "grantedBy", "createdAt"]
+    },
+    "ItemStats": {
+      "title": "ItemStats",
+      "description": "Real-time community claim count and love reaction count per catalog item.",
+      "type": "object",
+      "properties": {
+        "claimCount": {
+          "type": "integer",
+          "description": "Total completed generations/claims for this item."
+        },
+        "loveCount": {
+          "type": "integer",
+          "description": "Total Love reactions for this item."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["claimCount", "loveCount", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user Vault Points wallet and unlocked items."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/DynamicCategory" },
+      "description": "Dynamic categories managed by admins and synced to all users."
+    },
+    "/catalog_items/{itemId}": {
+      "schema": { "$ref": "#/entities/DynamicCatalogItem" },
+      "description": "Dynamic items managed by admins and synced to all users."
+    },
+    "/item_stats/{itemId}": {
+      "schema": { "$ref": "#/entities/ItemStats" },
+      "description": "Real-time claim and love reaction counters per catalog item."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Authorized admin role lookup documents."
+    }
+  }
+}

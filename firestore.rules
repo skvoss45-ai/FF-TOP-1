@@ -1,0 +1,215 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email == 'skvoss45@gmail.com' &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isSignedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.playerId is string && data.playerId.size() >= 3 && data.playerId.size() <= 32 &&
+        data.vaultPoints is int && data.vaultPoints >= 0 && data.vaultPoints <= 10000000 &&
+        data.unlockedAssetIds is list && data.unlockedAssetIds.size() <= 300 &&
+        (data.unlockedAssetIds.size() == 0 || data.unlockedAssetIds[0] is string) &&
+        data.adFreePassIds is list && data.adFreePassIds.size() <= 300 &&
+        (data.adFreePassIds.size() == 0 || data.adFreePassIds[0] is string) &&
+        (!('lovedAssetIds' in data) || (
+          data.lovedAssetIds is list && data.lovedAssetIds.size() <= 500 &&
+          (data.lovedAssetIds.size() == 0 || data.lovedAssetIds[0] is string)
+        ));
+    }
+
+    function isValidItemStats(data) {
+      return data.claimCount is int && data.claimCount >= 0 && data.claimCount <= 10000000 &&
+        data.loveCount is int && data.loveCount >= 0 && data.loveCount <= 10000000;
+    }
+
+    function isValidCategory(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+        data.shortTag is string && data.shortTag.size() >= 1 && data.shortTag.size() <= 20 &&
+        data.iconKey is string && data.iconKey.size() >= 1 && data.iconKey.size() <= 40 &&
+        (!('logoBase64' in data) || (data.logoBase64 is string && data.logoBase64.size() <= 150000)) &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+        data.visibility in ['public', 'draft'] &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128;
+    }
+
+    function isValidCatalogItem(data) {
+      return data.categoryId is string && isValidId(data.categoryId) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+        data.subtitle is string && data.subtitle.size() <= 60 &&
+        data.pointCost is int && data.pointCost >= 0 && data.pointCost <= 100000 &&
+        data.rarity in ['EPIC', 'LEGENDARY', 'MYTHIC', 'MYTHIC_PLUS', 'ULTRA_MYTHIC'] &&
+        data.artworkKey is string && data.artworkKey.size() >= 1 && data.artworkKey.size() <= 60 &&
+        (!('evoSubCategory' in data) || (data.evoSubCategory is string && data.evoSubCategory.size() <= 32)) &&
+        (!('imageBase64' in data) || (data.imageBase64 is string && data.imageBase64.size() <= 200000)) &&
+        data.primaryColorHex is string && data.primaryColorHex.size() >= 4 && data.primaryColorHex.size() <= 12 &&
+        data.secondaryColorHex is string && data.secondaryColorHex.size() >= 4 && data.secondaryColorHex.size() <= 12 &&
+        data.visibility in ['public', 'draft'] &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128;
+    }
+
+    // 1. User Profiles (Owner isolated)
+    match /users/{userId} {
+      allow get, list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'playerId', 'vaultPoints', 'unlockedAssetIds', 'adFreePassIds', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'playerId', 'vaultPoints', 'unlockedAssetIds', 'adFreePassIds', 'lovedAssetIds', 'createdAt', 'updatedAt']) &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        isValidUserProfile(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['playerId', 'vaultPoints', 'unlockedAssetIds', 'adFreePassIds', 'lovedAssetIds', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // 2. Dynamic Categories (Readable by signed-in users when public, writable only by Admins)
+    match /categories/{categoryId} {
+      allow get: if isSignedIn() && isValidId(categoryId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if isSignedIn() && (existing().visibility == 'public' || isAdmin());
+
+      allow create: if isSignedIn() &&
+        isValidId(categoryId) &&
+        isValidCategory(incoming()) &&
+        isAdmin() &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().keys().hasAll(['name', 'shortTag', 'iconKey', 'sortOrder', 'visibility', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['name', 'shortTag', 'iconKey', 'logoBase64', 'sortOrder', 'visibility', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow update: if isSignedIn() &&
+        isValidId(categoryId) &&
+        isValidCategory(incoming()) &&
+        isAdmin() &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'shortTag', 'iconKey', 'logoBase64', 'sortOrder', 'visibility', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(categoryId) && isAdmin();
+    }
+
+    // 3. Dynamic Catalog Items (Readable by signed-in users when public, writable only by Admins)
+    match /catalog_items/{itemId} {
+      allow get: if isSignedIn() && isValidId(itemId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if isSignedIn() && (existing().visibility == 'public' || isAdmin());
+
+      allow create: if isSignedIn() &&
+        isValidId(itemId) &&
+        isValidCatalogItem(incoming()) &&
+        isAdmin() &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().keys().hasAll(['categoryId', 'name', 'subtitle', 'pointCost', 'rarity', 'artworkKey', 'primaryColorHex', 'secondaryColorHex', 'visibility', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['categoryId', 'name', 'subtitle', 'pointCost', 'rarity', 'artworkKey', 'evoSubCategory', 'imageBase64', 'primaryColorHex', 'secondaryColorHex', 'visibility', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        exists(/databases/$(database)/documents/categories/$(incoming().categoryId));
+
+      allow update: if isSignedIn() &&
+        isValidId(itemId) &&
+        isValidCatalogItem(incoming()) &&
+        isAdmin() &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['categoryId', 'name', 'subtitle', 'pointCost', 'rarity', 'artworkKey', 'evoSubCategory', 'imageBase64', 'primaryColorHex', 'secondaryColorHex', 'visibility', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(itemId) && isAdmin();
+    }
+
+    // 4. Real-Time Item Claim & Love Reaction Counters
+    match /item_stats/{itemId} {
+      allow get, list: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+        isValidId(itemId) &&
+        incoming().keys().hasAll(['claimCount', 'loveCount', 'updatedAt']) &&
+        incoming().keys().hasOnly(['claimCount', 'loveCount', 'updatedAt']) &&
+        incoming().claimCount is int && incoming().claimCount >= 0 && incoming().claimCount <= 1 &&
+        incoming().loveCount is int && incoming().loveCount >= 0 && incoming().loveCount <= 1 &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        isValidItemStats(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(itemId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['claimCount', 'loveCount', 'updatedAt']) &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        isValidItemStats(incoming()) &&
+        incoming().claimCount >= existing().claimCount &&
+        incoming().claimCount <= existing().claimCount + 1 &&
+        incoming().loveCount >= 0 &&
+        incoming().loveCount <= existing().loveCount + 1 &&
+        incoming().loveCount >= existing().loveCount - 1;
+
+      allow delete: if isSignedIn() && isValidId(itemId) && isAdmin();
+    }
+
+    // 5. Admins Registry
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(adminUid) &&
+        isValidAdminRecord(incoming()) &&
+        isAdmin() &&
+        incoming().grantedBy == request.auth.uid &&
+        incoming().keys().hasAll(['email', 'grantedBy', 'createdAt']) &&
+        incoming().keys().hasOnly(['email', 'grantedBy', 'createdAt']) &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(adminUid) && isAdmin();
+    }
+  }
+}

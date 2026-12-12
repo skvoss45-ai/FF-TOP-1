@@ -1,0 +1,36 @@
+<resources>
+    <string name="app_name">FF TOP</string>
+    <string name="hero_subtitle">FF TOP • CYBER ARMORY &amp; EVO VAULT</string>
+    <string name="hero_title">ASSET VAULT GENERATOR</string>
+    <string name="wallet_player_label">PLAYER ID</string>
+    <string name="wallet_vp_label">VAULT POINTS</string>
+    <string name="watch_ad_plus_vp">Watch Ad +250 VP</string>
+    <string name="unlock_free_via_ad">Unlock Free via Ad</string>
+    <string name="sound_toggle_desc">Toggle futuristic UI sound effects</string>
+    <string name="live_claims_title">LIVE GLOBAL CLAIMS</string>
+    <string name="live_badge">LIVE</string>
+    <string name="uid_section_title">TARGET PLAYER UID</string>
+    <string name="uid_placeholder">Enter 8–10 digit Free Fire UID</string>
+    <string name="uid_helper">Numbers only • 8 to 10 digits required</string>
+    <string name="uid_error_invalid">Invalid UID! Please enter a valid 8 to 10-digit Free Fire UID.</string>
+    <string name="uid_valid_badge">UID VERIFIED</string>
+    <string name="max_selection_warning">Maximum 2 items allowed per session!</string>
+    <string name="insufficient_vp_warning">Not enough Vault Points! Watch a quick ad for +250 VP or Unlock Free via Ad.</string>
+    <string name="select_items_warning">Select at least 1 item to start generation.</string>
+    <string name="confirm_generate_cta">CONFIRM &amp; GENERATE</string>
+    <string name="ad_test_badge">Test Ad</string>
+    <string name="ad_unit_banner_label">AdMob Test Banner • 320x50 Simulated Ad Unit</string>
+    <string name="ad_modal_header">Google AdMob • Rewarded Test Video</string>
+    <string name="ad_close_desc">Close Test Ad</string>
+    <string name="ad_claim_reward">CLAIM REWARD &amp; CLOSE</string>
+    <string name="disclaimer_title">SIMULATION &amp; ENTERTAINMENT NOTICE</string>
+    <string name="disclaimer_body">FF TOP is a fan-made entertainment &amp; UI simulation app. No real in-game items, diamonds, or account changes are performed, and no official game servers are connected.</string>
+    <string name="success_title">GENERATION COMPLETE</string>
+    <string name="success_message">Success! Your items have been queued and will arrive in your in-game mail within 24 hours.</string>
+    <string name="success_done_cta">RETURN TO VAULT</string>
+    <string name="item_claimed_count">%1$s claimed</string>
+    <string name="love_react_add_desc">Give love reaction to %1$s</string>
+    <string name="love_react_remove_desc">Remove love reaction from %1$s</string>
+    <string name="badge_hot">HOT</string>
+    <string name="badge_trending">TRENDING</string>
+</resources>
